@@ -984,6 +984,36 @@ public class ScreenCanvas
 
         _rightHandColorPicker = ImGui.IsPopupOpen("Right Hand Colorpicker");
 
+        // PITCH BEND SLIDER
+        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(25)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(155)).Y));
+        int pitchBendValue = IOHandle.CurrentPitchBendValue;
+        ImGui.SetNextItemWidth(ImGuiUtils.FixedSize(new Vector2(150)).X);
+
+        ImGui.PushStyleColor(ImGuiCol.FrameBg, ImGuiUtils.DarkenColor(ThemeManager.RightHandCol, 0.7f));
+        ImGui.PushStyleColor(ImGuiCol.FrameBgHovered, ImGuiUtils.DarkenColor(ThemeManager.RightHandCol, 0.6f));
+        ImGui.PushStyleColor(ImGuiCol.FrameBgActive, ImGuiUtils.DarkenColor(ThemeManager.RightHandCol, 0.5f));
+        ImGui.PushStyleColor(ImGuiCol.SliderGrab, ThemeManager.RightHandCol);
+        ImGui.PushStyleColor(ImGuiCol.SliderGrabActive, ThemeManager.RightHandCol);
+
+        ImGui.SliderInt("Pitch Bend", ref pitchBendValue, 0, 16383, "", ImGuiSliderFlags.NoInput);
+
+        ImGui.PopStyleColor(5);
+
+        // VIBRATO SLIDER
+        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(25)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(200)).Y));
+        int vibratoValue = IOHandle.CurrentVibratoValue;
+        ImGui.SetNextItemWidth(ImGuiUtils.FixedSize(new Vector2(150)).X);
+
+        ImGui.PushStyleColor(ImGuiCol.FrameBg, ImGuiUtils.DarkenColor(ThemeManager.RightHandCol, 0.7f));
+        ImGui.PushStyleColor(ImGuiCol.FrameBgHovered, ImGuiUtils.DarkenColor(ThemeManager.RightHandCol, 0.6f));
+        ImGui.PushStyleColor(ImGuiCol.FrameBgActive, ImGuiUtils.DarkenColor(ThemeManager.RightHandCol, 0.5f));
+        ImGui.PushStyleColor(ImGuiCol.SliderGrab, ThemeManager.RightHandCol);
+        ImGui.PushStyleColor(ImGuiCol.SliderGrabActive, ThemeManager.RightHandCol);
+
+        ImGui.SliderInt("Vibrato", ref vibratoValue, 0, 127, "", ImGuiSliderFlags.NoInput);
+
+        ImGui.PopStyleColor(5);
+
         if (!playMode)
         {
             DrawHandToggleButtons();

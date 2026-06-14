@@ -19,6 +19,9 @@ public static class IOHandle
     private static bool _sustainPedalActive = false;
     public static bool SustainPedalActive => _sustainPedalActive;
 
+    public static int CurrentPitchBendValue { get; private set; } = 8192;
+    public static int CurrentVibratoValue { get; private set; } = 0;
+
     public struct NoteRect
     {
         public int KeyNum;
@@ -149,6 +152,14 @@ public static class IOHandle
                         OnSustainPedalOff();
                     }
                 }
+                else if (controlChangeEvent.ControlNumber == 1)
+                {
+                    CurrentVibratoValue = controlChangeEvent.ControlValue;
+                }
+                break;
+            case MidiEventType.PitchBend:
+                var pitchBendEventReceived = (PitchBendEvent)e.Event;
+                CurrentPitchBendValue = pitchBendEventReceived.PitchValue;
                 break;
         }
     }
@@ -187,6 +198,14 @@ public static class IOHandle
                         OnSustainPedalOff();
                     }
                 }
+                else if (controlChangeEvent.ControlNumber == 1)
+                {
+                    CurrentVibratoValue = controlChangeEvent.ControlValue;
+                }
+                break;
+            case MidiEventType.PitchBend:
+                var pitchBendEventPlayed = (PitchBendEvent)e.Event;
+                CurrentPitchBendValue = pitchBendEventPlayed.PitchValue;
                 break;
         }
     }

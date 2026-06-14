@@ -602,8 +602,9 @@ public class SettingsWindow : ImGuiWindow
         ImGui.SameLine();
         ImGui.ColorEdit4("Left Hand color", ref LeftHandCol, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha | ImGuiColorEditFlags.NoDragDrop);
         ImGui.SameLine();
-        ImGui.Checkbox("Notes glow FX", ref NeonFx);
-        Drawings.Tooltip("Adds a subtle glowing effect around each note");
+        if (ImGuiUtils.NotesGlowSlider(ref NotesGlowIntensity, 180, ImGuiSliderFlags.None))
+            SetNotesGlowIntensity(NotesGlowIntensity);
+        Drawings.Tooltip("Neon glow around notes. Set to 0 to disable.");
 
         ImGui.Dummy(new(10));
 

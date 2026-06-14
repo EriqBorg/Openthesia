@@ -84,16 +84,40 @@ public class ScreenCanvas
         return LeftHandActive ? ThemeManager.LeftHandCol : ThemeManager.MainBgCol;
     }
 
-    private static uint GetSharpColor(int index)
+    private static Vector4 GetSharpFillColor(int index)
     {
-        var color = IsNoteEnabled(index) ? ImGuiUtils.DarkenColor(GetNoteColor(index), 0.4f) : ThemeManager.MainBgCol;
-        return ImGui.GetColorU32(color);
+        return IsNoteEnabled(index) ? ImGuiUtils.DarkenColor(GetNoteColor(index), 0.4f) : ThemeManager.MainBgCol;
+    }
+
+    private struct GlowDrawParams
+    {
+        public Vector2 Min;
+        public Vector2 Max;
+        public Vector3 Rgb;
+        public float Roundness;
+    }
+
+    private struct FilledDrawParams
+    {
+        public Vector2 Min;
+        public Vector2 Max;
+        public Vector4 Color;
+        public float Roundness;
+    }
+
+    private struct LabelDrawParams
+    {
+        public Vector2 Pos;
+        public string Text;
     }
 
     private static void DrawInputNotes()
     {
         var speed = 100f * ImGui.GetIO().DeltaTime * FallSpeedVal;
         var drawList = ImGui.GetWindowDrawList();
+
+        List<GlowDrawParams> glowDraws = new();
+        List<FilledDrawParams> filledDraws = new();
 
         int index = 0;
         List<IOHandle.NoteRect> toRemove = new();
@@ -123,77 +147,44 @@ public class ScreenCanvas
 
             if (note.IsBlack)
             {
-                if (CoreSettings.NeonFx)
-                {
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float thickness = i * 2;
-                        float alpha = 0.2f + (3 - i) * 0.2f;
-                        uint color = ImGui.GetColorU32(new Vector4(ThemeManager.RightHandCol.X, ThemeManager.RightHandCol.Y, ThemeManager.RightHandCol.Z, alpha) * 0.5f * 0.7f);
-                        drawList.AddRect(
-                            new(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width * 3 / 4 - 1, py1 - 1),
-                            new(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width * 5 / 4 + 1, py2 + 1),
-                            color,
-                            CoreSettings.NoteRoundness,
-                            0,
-                            thickness
-                        );
-                    }
-                }
-                else
-                {
-                    uint color = ImGui.GetColorU32(new Vector4(Vector3.Zero, 1f) * 0.5f);
-                    drawList.AddRect(
-                        new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width * 3 / 4 - 1, py1 - 1),
-                        new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width * 5 / 4 + 1, py2 + 1),
-                        color,
-                        CoreSettings.NoteRoundness,
-                        0,
-                        1f
-                    );
-                }
+                var min = new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width * 3 / 4, py1);
+                var max = new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width * 5 / 4, py2);
+                var blackCol = ThemeManager.RightHandCol * 0.7f;
+                var blackRgb = new Vector3(blackCol.X, blackCol.Y, blackCol.Z);
 
-                drawList.AddRectFilled(new(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width * 3 / 4, py1),
-                  new(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width * 5 / 4, py2),
-                  ImGui.GetColorU32(ThemeManager.RightHandCol * 0.7f), CoreSettings.NoteRoundness, ImDrawFlags.RoundCornersAll);
+                if (CoreSettings.HasNotesGlow)
+                    glowDraws.Add(new GlowDrawParams { Min = min, Max = max, Rgb = blackRgb, Roundness = CoreSettings.NoteRoundness });
+                else
+                    Drawings.DrawNoteOutline(drawList, min, max, CoreSettings.NoteRoundness);
+
+                filledDraws.Add(new FilledDrawParams { Min = min, Max = max, Color = blackCol, Roundness = CoreSettings.NoteRoundness });
             }
             else
             {
-                if (CoreSettings.NeonFx)
-                {
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float thickness = i * 2;
-                        float alpha = 0.2f + (3 - i) * 0.2f;
-                        uint color = ImGui.GetColorU32(new Vector4(ThemeManager.RightHandCol.X, ThemeManager.RightHandCol.Y, ThemeManager.RightHandCol.Z, alpha) * 0.5f);
-                        drawList.AddRect(
-                            new(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width - 1, py1 - 1),
-                            new(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width + 1, py2 + 1),
-                            color,
-                            CoreSettings.NoteRoundness,
-                            0,
-                            thickness
-                        );
-                    }
-                }
-                else
-                {
-                    uint color = ImGui.GetColorU32(new Vector4(Vector3.Zero, 1f) * 0.5f);
-                    drawList.AddRect(
-                        new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width - 1, py1 - 1),
-                        new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width + 1, py2 + 1),
-                        color,
-                        CoreSettings.NoteRoundness,
-                        0,
-                        1f
-                    );
-                }
+                var min = new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width, py1);
+                var max = new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width, py2);
+                var glowRgb = new Vector3(ThemeManager.RightHandCol.X, ThemeManager.RightHandCol.Y, ThemeManager.RightHandCol.Z);
 
-                drawList.AddRectFilled(new(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width, py1),
-                    new(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault((SevenBitNumber)note.KeyNum, 0) * PianoRenderer.Width + PianoRenderer.Width, py2),
-                    ImGui.GetColorU32(ThemeManager.RightHandCol), CoreSettings.NoteRoundness, ImDrawFlags.RoundCornersAll);
+                if (CoreSettings.HasNotesGlow)
+                    glowDraws.Add(new GlowDrawParams { Min = min, Max = max, Rgb = glowRgb, Roundness = CoreSettings.NoteRoundness });
+                else
+                    Drawings.DrawNoteOutline(drawList, min, max, CoreSettings.NoteRoundness);
+
+                filledDraws.Add(new FilledDrawParams { Min = min, Max = max, Color = ThemeManager.RightHandCol, Roundness = CoreSettings.NoteRoundness });
             }
             index++;
+        }
+
+        // Draw all glows first
+        foreach (var glow in glowDraws)
+        {
+            Drawings.DrawNoteGlowBehind(drawList, glow.Min, glow.Max, glow.Rgb, glow.Roundness);
+        }
+
+        // Then draw all filled notes
+        foreach (var filled in filledDraws)
+        {
+            Drawings.DrawNoteFilled(drawList, filled.Min, filled.Max, filled.Color, filled.Roundness);
         }
 
         if (toRemove.Count > 0)
@@ -212,9 +203,16 @@ public class ScreenCanvas
             MidiPlayer.Timer += ImGui.GetIO().DeltaTime * 100f * (float)MidiPlayer.Playback.Speed * FallSpeedVal;
         }
 
+        List<GlowDrawParams> glowDraws = new();
+        List<FilledDrawParams> filledDraws = new();
+        List<LabelDrawParams> labelDraws = new();
+
         int index = 0;
         var notes = MidiFileData.Notes;
         bool missingNote = false;
+        if (ShowTextNotes)
+            ImGui.PushFont(FontController.Font16_Icon12);
+
         foreach (Note note in notes)
         {
             var time = (float)note.TimeAs<MetricTimeSpan>(MidiFileData.TempoMap).TotalSeconds * FallSpeedVal;
@@ -397,105 +395,83 @@ public class ScreenCanvas
 
             if (note.NoteName.ToString().EndsWith("Sharp"))
             {
-                if (CoreSettings.NeonFx)
-                {
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float thickness = i * 2;
-                        float alpha = 0.2f + (3 - i) * 0.2f;
-                        uint color = ImGui.GetColorU32(new Vector4(col.X, col.Y, col.Z, alpha) * 0.5f * 0.7f);
-                        drawList.AddRect(
-                            new(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width * 3 / 4 - 1, py1 - 1),
-                            new(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width * 5 / 4 + 1, py2 + 1),
-                            color,
-                            CoreSettings.NoteRoundness,
-                            0,
-                            thickness
-                        );
-                    }
-                }
-                else
-                {
-                    uint color = ImGui.GetColorU32(new Vector4(Vector3.Zero, 1f) * 0.5f);
-                    drawList.AddRect(
-                        new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width * 3 / 4 - 1, py1 - 1),
-                        new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width * 5 / 4 + 1, py2 + 1),
-                        color,
-                        CoreSettings.NoteRoundness,
-                        0,
-                        1f
-                    );
-                }
+                var min = new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width * 3 / 4, py1);
+                var max = new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width * 5 / 4, py2);
+                var sharpFill = GetSharpFillColor(index);
+                var sharpRgb = new Vector3(sharpFill.X, sharpFill.Y, sharpFill.Z);
 
-                drawList.AddRectFilled(new(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width * 3 / 4, py1),
-                      new(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width * 5 / 4, py2),
-                      GetSharpColor(index), CoreSettings.NoteRoundness, ImDrawFlags.RoundCornersAll);
+                if (CoreSettings.HasNotesGlow)
+                    glowDraws.Add(new GlowDrawParams { Min = min, Max = max, Rgb = sharpRgb, Roundness = CoreSettings.NoteRoundness });
+                else
+                    Drawings.DrawNoteOutline(drawList, min, max, CoreSettings.NoteRoundness);
+
+                filledDraws.Add(new FilledDrawParams { Min = min, Max = max, Color = sharpFill, Roundness = CoreSettings.NoteRoundness });
 
                 if (ShowTextNotes)
                 {
-                    ImGui.PushFont(FontController.Font16_Icon12);
                     string noteInfo = Drawings.GetNoteTextAs(TextType, note);
-                    
+
                     if (TextType == TextTypes.NoteName)
                         noteInfo = noteInfo.Replace("Sharp", "#");
                     var textSize = ImGui.CalcTextSize(noteInfo) / 2;
                     var pos = new Vector2(PianoRenderer.P.X + PianoRenderer.BlackNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width - textSize.X + 1,
                         py2 - length * 100 / 2 - textSize.Y);
 
-                    drawList.AddText(pos + new Vector2(1), ImGui.GetColorU32(new Vector4(0, 0, 0, 1)), noteInfo);
-                    drawList.AddText(pos, ImGui.GetColorU32(Vector4.One), noteInfo);
-                    ImGui.PopFont();
+                    labelDraws.Add(new LabelDrawParams { Pos = pos, Text = noteInfo });
                 }
             }
             else
             {
-                if (CoreSettings.NeonFx)
-                {
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float thickness = i * 2;
-                        float alpha = 0.2f + (3 - i) * 0.2f;
-                        uint color = ImGui.GetColorU32(new Vector4(col.X, col.Y, col.Z, alpha) * 0.5f);
-                        drawList.AddRect(
-                            new(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width - 1, py1 - 1),
-                            new(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width + 1, py2 + 1),
-                            color,
-                            CoreSettings.NoteRoundness,
-                            0,
-                            thickness
-                        );
-                    }
-                }
-                else
-                {
-                    uint color = ImGui.GetColorU32(new Vector4(Vector3.Zero, 1f) * 0.5f);
-                    drawList.AddRect(
-                        new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width - 1, py1 - 1),
-                        new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width + 1, py2 + 1),
-                        color,
-                        CoreSettings.NoteRoundness,
-                        0,
-                        1f
-                    );
-                }
+                var min = new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width, py1);
+                var max = new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width, py2);
+                var glowRgb = new Vector3(col.X, col.Y, col.Z);
 
-                drawList.AddRectFilled(new(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width, py1),
-                    new(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width, py2),
-                    ImGui.GetColorU32(col), CoreSettings.NoteRoundness, ImDrawFlags.RoundCornersAll);
+                if (CoreSettings.HasNotesGlow)
+                    glowDraws.Add(new GlowDrawParams { Min = min, Max = max, Rgb = glowRgb, Roundness = CoreSettings.NoteRoundness });
+                else
+                    Drawings.DrawNoteOutline(drawList, min, max, CoreSettings.NoteRoundness);
+
+                filledDraws.Add(new FilledDrawParams { Min = min, Max = max, Color = col, Roundness = CoreSettings.NoteRoundness });
 
                 if (ShowTextNotes)
                 {
-                    ImGui.PushFont(FontController.Font16_Icon12);
                     string noteInfo = Drawings.GetNoteTextAs(TextType, note);
-                    var pos = new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width / 2 - ImGui.CalcTextSize(noteInfo).X / 2,
-                        py2 - length * 100 / 2 - ImGui.CalcTextSize(noteInfo).Y / 2);
-                    drawList.AddText(pos + new Vector2(1), ImGui.GetColorU32(new Vector4(0, 0, 0, 1)), noteInfo);
-                    drawList.AddText(pos, ImGui.GetColorU32(Vector4.One), noteInfo);
-                    ImGui.PopFont();
+                    var textSize = ImGui.CalcTextSize(noteInfo);
+                    var pos = new Vector2(PianoRenderer.P.X + PianoRenderer.WhiteNoteToKey.GetValueOrDefault(note.NoteNumber, 0) * PianoRenderer.Width + PianoRenderer.Width / 2 - textSize.X / 2,
+                        py2 - length * 100 / 2 - textSize.Y / 2);
+                    labelDraws.Add(new LabelDrawParams { Pos = pos, Text = noteInfo });
                 }
             }
             index++;
         }
+
+        if (ShowTextNotes)
+            ImGui.PopFont();
+
+        // Draw all glows first
+        foreach (var glow in glowDraws)
+        {
+            Drawings.DrawNoteGlowBehind(drawList, glow.Min, glow.Max, glow.Rgb, glow.Roundness);
+        }
+
+        // Then draw all filled notes
+        foreach (var filled in filledDraws)
+        {
+            Drawings.DrawNoteFilled(drawList, filled.Min, filled.Max, filled.Color, filled.Roundness);
+        }
+
+        // Draw all note labels last so they stay on top
+        if (labelDraws.Count > 0)
+        {
+            ImGui.PushFont(FontController.Font16_Icon12);
+            foreach (var label in labelDraws)
+            {
+                drawList.AddText(label.Pos + new Vector2(1), ImGui.GetColorU32(new Vector4(0, 0, 0, 1)), label.Text);
+                drawList.AddText(label.Pos, ImGui.GetColorU32(Vector4.One), label.Text);
+            }
+            ImGui.PopFont();
+        }
+
         if (IsLearningMode && !MidiPlayer.IsTimerRunning && !missingNote)
         {
             MidiPlayer.StartTimer();
@@ -590,7 +566,7 @@ public class ScreenCanvas
 
         if (ImGui.IsKeyPressed(ImGuiKey.G, false) && !CoreSettings.KeyboardInput)
         {
-            CoreSettings.SetNeonFx(!CoreSettings.NeonFx);
+            CoreSettings.SetNotesGlowIntensity(CoreSettings.HasNotesGlow ? 0 : 100);
         }
 
         if (!IsLearningMode)
@@ -920,14 +896,14 @@ public class ScreenCanvas
     private static void DrawHandToggleButtons()
     {
         ImGui.PushFont(FontController.Font16_Icon16);
-        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(160)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(110)).Y));
+        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(115)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(155)).Y));
         ImGui.PushStyleColor(ImGuiCol.Button, LeftHandActive ? ImGuiTheme.Button : ImGuiTheme.DarkButton);
         if (ImGui.Button("L", ImGuiUtils.FixedSize(new Vector2(25, 35))))
         {
             LeftHandActive = !LeftHandActive;
         }
         ImGui.PopStyleColor();
-        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(190)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(110)).Y));
+        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(145)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(155)).Y));
         ImGui.PushStyleColor(ImGuiCol.Button, RightHandActive ? ImGuiTheme.Button : ImGuiTheme.DarkButton);
         if (ImGui.Button("R", ImGuiUtils.FixedSize(new Vector2(25, 35))))
         {
@@ -959,26 +935,22 @@ public class ScreenCanvas
         ImGui.EndDisabled();
         ImGui.PopFont();
 
-        var neonIcon = CoreSettings.NeonFx ? FontAwesome6.Lightbulb : FontAwesome6.PowerOff;
-
-        // GLOW BUTTON
-        ImGui.PushFont(FontController.Font16_Icon16);
+        // GLOW INTENSITY SLIDER
         ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(25)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(110)).Y));
-        if (ImGui.Button(neonIcon, ImGuiUtils.FixedSize(new Vector2(35))))
-        {
-            CoreSettings.SetNeonFx(!CoreSettings.NeonFx);
-        }
-        ImGui.PopFont();
+        int glowIntensity = CoreSettings.NotesGlowIntensity;
+
+        if (ImGuiUtils.NotesGlowSlider(ref glowIntensity, ImGuiUtils.FixedSize(new Vector2(150)).X))
+            CoreSettings.SetNotesGlowIntensity(glowIntensity);
 
         // LEFT HAND COLOR PICKER
-        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(70)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(110)).Y));
+        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(25)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(155)).Y));
         ImGui.ColorEdit4("Left Hand Color", ref ThemeManager.LeftHandCol, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel
             | ImGuiColorEditFlags.NoDragDrop | ImGuiColorEditFlags.NoOptions | ImGuiColorEditFlags.NoAlpha);
 
         _leftHandColorPicker = ImGui.IsPopupOpen("Left Hand Colorpicker");
 
         // RIGHT HAND COLOR PICKER
-        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(115)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(110)).Y));
+        ImGui.SetCursorScreenPos(new(ImGuiUtils.FixedSize(new Vector2(70)).X, CanvasPos.Y + ImGuiUtils.FixedSize(new Vector2(155)).Y));
         ImGui.ColorEdit4("Right Hand Color", ref ThemeManager.RightHandCol, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel
             | ImGuiColorEditFlags.NoDragDrop | ImGuiColorEditFlags.NoOptions | ImGuiColorEditFlags.NoAlpha);
 

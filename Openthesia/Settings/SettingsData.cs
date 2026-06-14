@@ -16,7 +16,7 @@ public class SettingsData
     public bool KeyboardInput;
     public bool VelocityZeroIsNoteOff;
     public bool AnimatedBackground;
-    public bool NeonFx;
+    public int NotesGlowIntensity = 0;
     public bool KeyPressColorMatch;
     public bool UseVelocityAsNoteOpacity;
     public bool FpsCounter;

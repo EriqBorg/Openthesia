@@ -81,7 +81,7 @@ public static class ProgramData
 
             try
             {
-                var storedSettings = JsonConvert.DeserializeObject<SettingsData>(json, settings);
+                var storedSettings = JsonConvert.DeserializeObject<SettingsData>(json, settings)!;
 
                 if (!string.IsNullOrEmpty(storedSettings.InputDevice))
                 {
@@ -100,7 +100,7 @@ public static class ProgramData
                 CoreSettings.SetKeyboardInput(storedSettings.KeyboardInput);
                 CoreSettings.SetVelocityZeroIsNoteOff(storedSettings.VelocityZeroIsNoteOff);
                 CoreSettings.SetAnimatedBackground(storedSettings.AnimatedBackground);
-                CoreSettings.SetNeonFx(storedSettings.NeonFx);
+                CoreSettings.SetNotesGlowIntensity(storedSettings.NotesGlowIntensity);
                 CoreSettings.SetKeyPressColorMatch(storedSettings.KeyPressColorMatch);
                 CoreSettings.SetUseVelocityAsNoteOpacity(storedSettings.UseVelocityAsNoteOpacity);
                 CoreSettings.SetFpsCounter(storedSettings.FpsCounter);
@@ -171,7 +171,7 @@ public static class ProgramData
             KeyboardInput = CoreSettings.KeyboardInput,
             VelocityZeroIsNoteOff = CoreSettings.VelocityZeroIsNoteOff,
             AnimatedBackground = CoreSettings.AnimatedBackground,
-            NeonFx = CoreSettings.NeonFx,
+            NotesGlowIntensity = CoreSettings.NotesGlowIntensity,
             KeyPressColorMatch = CoreSettings.KeyPressColorMatch,
             UseVelocityAsNoteOpacity = CoreSettings.UseVelocityAsNoteOpacity,
             NoteRoundness = CoreSettings.NoteRoundness,

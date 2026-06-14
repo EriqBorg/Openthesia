@@ -14,8 +14,9 @@ public static class CoreSettings
     private static bool _animatedBackground = true;
     public static ref bool AnimatedBackground => ref _animatedBackground;
 
-    private static bool _neonFx = true;
-    public static ref bool NeonFx => ref _neonFx;
+    private static int _notesGlowIntensity = 70;
+    public static ref int NotesGlowIntensity => ref _notesGlowIntensity;
+    public static bool HasNotesGlow => _notesGlowIntensity > 0;
 
     private static bool _keypressColorMatch;
     public static ref bool KeyPressColorMatch => ref _keypressColorMatch;
@@ -75,9 +76,9 @@ public static class CoreSettings
         _animatedBackground = onoff;
     }
 
-    public static void SetNeonFx(bool onoff)
+    public static void SetNotesGlowIntensity(int value)
     {
-        _neonFx = onoff;
+        _notesGlowIntensity = Math.Clamp(value, 0, 100);
     }
 
     public static void SetKeyPressColorMatch(bool onoff)

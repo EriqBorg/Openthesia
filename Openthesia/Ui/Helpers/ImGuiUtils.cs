@@ -35,4 +35,38 @@ public static class ImGuiUtils
             color.W  // Preserve alpha
         );
     }
+
+    /// <summary>
+    /// Lightens a color by blending it toward white.
+    /// </summary>
+    public static Vector4 LightenColor(Vector4 color, float factor)
+    {
+        return new Vector4(
+            color.X + (1f - color.X) * factor,
+            color.Y + (1f - color.Y) * factor,
+            color.Z + (1f - color.Z) * factor,
+            color.W
+        );
+    }
+
+    /// <summary>
+    /// Notes Glow slider with a centered label drawn inside the track.
+    /// </summary>
+    public static bool NotesGlowSlider(ref int intensity, float width = 0, ImGuiSliderFlags flags = ImGuiSliderFlags.NoInput, string label = "Notes Glow")
+    {
+        if (width > 0)
+            ImGui.SetNextItemWidth(width);
+
+        bool changed = ImGui.SliderInt("##NotesGlow", ref intensity, 0, 100, "", flags);
+
+        var frameMin = ImGui.GetItemRectMin();
+        var frameMax = ImGui.GetItemRectMax();
+        var textSize = ImGui.CalcTextSize(label);
+        var textPos = new Vector2(
+            frameMin.X + (frameMax.X - frameMin.X - textSize.X) * 0.5f,
+            frameMin.Y + (frameMax.Y - frameMin.Y - textSize.Y) * 0.5f);
+        ImGui.GetWindowDrawList().AddText(textPos, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.55f)), label);
+
+        return changed;
+    }
 }
